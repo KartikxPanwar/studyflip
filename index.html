@@ -2,7 +2,7 @@
 <html lang="en" data-theme="lavender">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#FCF7FF" id="metaThemeColor" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -76,13 +76,19 @@
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
+    html {
+      background: var(--bg);
+      min-height: 100%;
+      transition: background 0.25s ease;
+    }
+
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       background: var(--bg);
       color: var(--text);
-      min-height: 100vh;
+      min-height: 100dvh;
       transition: background 0.25s ease, color 0.25s ease;
-      padding-bottom: 48px;
+      padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px));
     }
 
     #ghostGameCanvas {
@@ -90,14 +96,15 @@
       inset: 0;
       width: 100vw;
       height: 100vh;
-      z-index: 0;
+      z-index: 1050;
       pointer-events: none;
-      opacity: 0.72;
+      opacity: 1;
       transition: opacity 0.3s ease;
     }
 
     body.fullscreen-mode #ghostGameCanvas {
-      opacity: 0.85;
+      z-index: 1050;
+      opacity: 1;
     }
 
     body.bg-game-off #ghostGameCanvas {
@@ -109,7 +116,7 @@
       z-index: 1;
       max-width: 980px;
       margin: 0 auto;
-      padding: 18px 16px;
+      padding: calc(18px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 18px max(16px, env(safe-area-inset-left, 0px));
     }
 
     /* Header */
@@ -435,8 +442,8 @@
     .fs-exit-btn {
       display: none;
       position: absolute;
-      top: 16px;
-      right: 18px;
+      top: max(16px, env(safe-area-inset-top, 0px));
+      right: max(18px, env(safe-area-inset-right, 0px));
       background: var(--surface);
       border: 1px solid var(--border);
       color: var(--text);
@@ -471,10 +478,10 @@
       inset: 0;
       width: 100vw;
       height: 100dvh;
-      background: transparent;
+      background: var(--bg);
       z-index: 10;
       margin: 0;
-      padding: 20px 28px;
+      padding: max(20px, env(safe-area-inset-top, 0px)) max(28px, env(safe-area-inset-right, 0px)) max(20px, env(safe-area-inset-bottom, 0px)) max(28px, env(safe-area-inset-left, 0px));
       justify-content: center;
       gap: 22px;
     }
@@ -950,7 +957,6 @@
   </style>
 </head>
 <body>
-  <canvas id="ghostGameCanvas" aria-hidden="true"></canvas>
   <div class="container">
     <!-- Top Header -->
     <header>
@@ -1032,7 +1038,7 @@
 
       <div class="sub-controls">
         <button class="mini-btn" id="soundBtn">🔊 Sound: On</button>
-        <button class="mini-btn" id="bgGameBtn">👻 BG Game: On</button>
+        <button class="mini-btn" id="bgGameBtn">👻 Ghosts: On</button>
         <button class="mini-btn" id="fullscreenBtn">⛶ Fullscreen</button>
       </div>
     </section>
@@ -1212,6 +1218,7 @@
     </div>
   </div>
 
+  <canvas id="ghostGameCanvas" aria-hidden="true"></canvas>
   <canvas id="celebrationCanvas" aria-hidden="true"></canvas>
   <div class="celebration-banner" id="celebrationBanner"></div>
   <div class="toast" id="toast"></div>
@@ -1994,7 +2001,7 @@
       });
 
       function updateBgBtn() {
-        bgBtn.textContent = bgEnabled ? '👻 BG Game: On' : '👻 BG Game: Off';
+        bgBtn.textContent = bgEnabled ? '👻 Ghosts: On' : '👻 Ghosts: Off';
         document.body.classList.toggle('bg-game-off', !bgEnabled);
       }
       updateBgBtn();
@@ -2003,7 +2010,7 @@
         bgEnabled = !bgEnabled;
         localStorage.setItem(BG_KEY, bgEnabled ? 'on' : 'off');
         updateBgBtn();
-        showToast(bgEnabled ? 'Ghost background enabled!' : 'Ghost background hidden');
+        showToast(bgEnabled ? 'Foreground ghosts enabled!' : 'Ghosts hidden');
       });
 
       function drawMainGhost(g) {

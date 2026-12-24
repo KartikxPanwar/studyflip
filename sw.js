@@ -1,4 +1,4 @@
-const CACHE_NAME = 'studyflip-v4';
+const CACHE_NAME = 'studyflip-v7';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (event) => {

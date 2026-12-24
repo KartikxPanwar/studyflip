@@ -359,6 +359,7 @@
     }
 
     .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
     .btn-primary {
       background: var(--text);
@@ -409,6 +410,105 @@
     }
 
     .mini-btn:hover { background: var(--card); color: var(--text); }
+
+    .fs-exit-btn {
+      display: none;
+      position: absolute;
+      top: 16px;
+      right: 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      z-index: 10;
+      box-shadow: var(--shadow);
+    }
+
+    .fs-exit-btn:hover { background: var(--card); }
+
+    /* Fullscreen Landscape Stopwatch-Only Mode */
+    body.fullscreen-mode {
+      overflow: hidden;
+      padding-bottom: 0;
+    }
+
+    body.fullscreen-mode header,
+    body.fullscreen-mode .stats-grid,
+    body.fullscreen-mode .panel,
+    body.fullscreen-mode .subject-bar,
+    body.fullscreen-mode .goal-progress-wrap,
+    body.fullscreen-mode .sub-controls {
+      display: none !important;
+    }
+
+    body.fullscreen-mode .clock-section {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      background: var(--bg);
+      z-index: 999;
+      margin: 0;
+      padding: 20px 28px;
+      justify-content: center;
+      gap: 22px;
+    }
+
+    body.fullscreen-mode .fs-exit-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    body.fullscreen-mode .flip-wrapper {
+      max-width: min(88vw, 960px);
+      gap: clamp(14px, 3vw, 32px);
+      margin-bottom: 0;
+    }
+
+    body.fullscreen-mode .flip-card {
+      max-width: 290px;
+      max-height: 62dvh;
+      border-radius: clamp(22px, 3.5vw, 36px);
+    }
+
+    body.fullscreen-mode .flip-digits {
+      font-size: clamp(4.5rem, 22dvh, 11.5rem);
+    }
+
+    body.fullscreen-mode .flip-label {
+      bottom: 14px;
+      font-size: 0.78rem;
+    }
+
+    /* Fallback landscape rotation if browser doesn't support orientation lock on portrait phones */
+    @media (orientation: portrait) {
+      body.fullscreen-mode .clock-section {
+        width: 100dvh;
+        height: 100vw;
+        top: 50%;
+        left: 50%;
+        right: auto;
+        bottom: auto;
+        transform: translate(-50%, -50%) rotate(90deg);
+      }
+
+      body.fullscreen-mode .flip-wrapper {
+        max-width: 86dvh;
+      }
+
+      body.fullscreen-mode .flip-card {
+        max-height: 58vw;
+      }
+
+      body.fullscreen-mode .flip-digits {
+        font-size: clamp(4rem, 20vw, 9.5rem);
+      }
+    }
 
     /* Stats Grid */
     .stats-grid {
@@ -767,7 +867,7 @@
       font-weight: 600;
       opacity: 0;
       transition: all 0.25s ease;
-      z-index: 200;
+      z-index: 1200;
       pointer-events: none;
     }
 
@@ -815,7 +915,9 @@
     </header>
 
     <!-- Flip Clock Stopwatch -->
-    <section class="clock-section">
+    <section class="clock-section" id="clockSection">
+      <button class="fs-exit-btn" id="exitFullscreenBtn" title="Exit Fullscreen">✕ Exit</button>
+
       <div class="subject-bar">
         <select id="subjectSelect" class="subject-select" aria-label="Study Subject">
           <option value="General Study">📚 General Study</option>
@@ -861,7 +963,6 @@
       <div class="sub-controls">
         <button class="mini-btn" id="soundBtn">🔊 Sound: On</button>
         <button class="mini-btn" id="fullscreenBtn">⛶ Fullscreen</button>
-        <button class="mini-btn" id="demoBtn">✨ Demo Data</button>
       </div>
     </section>
 
@@ -1209,11 +1310,46 @@
       e.target.textContent = soundEnabled ? '🔊 Sound: On' : '🔇 Sound: Off';
     });
 
-    document.getElementById('fullscreenBtn').addEventListener('click', () => {
-      if (!document.fullscreenElement) {
-        document.documentElement.requestFullscreen?.();
-      } else {
-        document.exitFullscreen?.();
+    // --- Fullscreen Landscape Stopwatch-Only Mode ---
+    async function enterFullscreenLandscape() {
+      document.body.classList.add('fullscreen-mode');
+      try {
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+          await document.documentElement.requestFullscreen();
+        }
+      } catch (e) {}
+      try {
+        if (screen.orientation && screen.orientation.lock) {
+          await screen.orientation.lock('landscape');
+        }
+      } catch (e) {}
+    }
+
+    async function exitFullscreenLandscape() {
+      document.body.classList.remove('fullscreen-mode');
+      try {
+        if (screen.orientation && screen.orientation.unlock) {
+          screen.orientation.unlock();
+        }
+      } catch (e) {}
+      try {
+        if (document.fullscreenElement && document.exitFullscreen) {
+          await document.exitFullscreen();
+        }
+      } catch (e) {}
+    }
+
+    document.getElementById('fullscreenBtn').addEventListener('click', enterFullscreenLandscape);
+    document.getElementById('exitFullscreenBtn').addEventListener('click', exitFullscreenLandscape);
+
+    document.addEventListener('fullscreenchange', () => {
+      if (!document.fullscreenElement && document.body.classList.contains('fullscreen-mode')) {
+        document.body.classList.remove('fullscreen-mode');
+        try {
+          if (screen.orientation && screen.orientation.unlock) {
+            screen.orientation.unlock();
+          }
+        } catch (e) {}
       }
     });
 
@@ -1592,7 +1728,7 @@
       const list = document.getElementById('historyList');
       document.getElementById('sessionCountLabel').textContent = `${sessions.length} total`;
       if (!sessions.length) {
-        list.innerHTML = `<div class="history-date" style="text-align:center;padding:18px;">No study sessions yet. Start the stopwatch or click Demo Data!</div>`;
+        list.innerHTML = `<div class="history-date" style="text-align:center;padding:18px;">No study sessions yet. Start the stopwatch or use + Log to add a session.</div>`;
         return;
       }
 
@@ -1615,27 +1751,6 @@
       persistAndRender();
       showToast('Session removed.');
     };
-
-    // --- Demo Data ---
-    document.getElementById('demoBtn').addEventListener('click', () => {
-      const subjects = ['DSA / Coding', 'Core Subjects', 'Exam Prep', 'Project Work'];
-      const today = new Date();
-      for (let i = 0; i < 60; i++) {
-        if (Math.random() < 0.22 && i > 4) continue;
-        const d = new Date(today);
-        d.setDate(today.getDate() - i);
-        const mins = 25 + Math.floor(Math.random() * 190);
-        sessions.push({
-          id: Date.now() + i,
-          date: getLocalDateKey(d),
-          duration: mins * 60,
-          subject: subjects[i % subjects.length]
-        });
-      }
-      sessions.sort((a, b) => b.date.localeCompare(a.date));
-      persistAndRender();
-      showToast('60 days of demo data loaded!');
-    });
 
     function persistAndRender() {
       localStorage.setItem(SESSIONS_KEY, JSON.stringify(sessions));

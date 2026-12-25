@@ -7,9 +7,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <title>StudyFlip — Study Stopwatch & Streak Tracker</title>
-  <link rel="manifest" href="./manifest.json?v=18" />
-  <link rel="icon" type="image/png" sizes="64x64" href="./favicon.png?v=18" />
-  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png?v=18" />
+  <link rel="manifest" href="./manifest.json?v=19" />
+  <link rel="icon" type="image/png" sizes="64x64" href="./favicon.png?v=19" />
+  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png?v=19" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@600;700&display=swap" rel="stylesheet" />
@@ -1080,7 +1080,7 @@
     <!-- Top Header -->
     <header>
       <div class="brand">
-        <div class="brand-logo"><img src="./icon-192.png?v=18" alt="StudyFlip" /></div>
+        <div class="brand-logo"><img src="./icon-192.png?v=19" alt="StudyFlip" /></div>
         <div>
           <h1>StudyFlip</h1>
         </div>
@@ -1142,7 +1142,6 @@
 
       <div class="sub-controls" style="flex-wrap:wrap;justify-content:center;">
         <button class="mini-btn" id="soundBtn">🔊 Sound: On</button>
-        <button class="mini-btn" id="mediaPillBtn">🎵 Lock Card: On</button>
         <button class="mini-btn" id="notifBtn">🔔 Notif: On</button>
         <button class="mini-btn" id="bgGameBtn">👻 Ghosts: On</button>
         <button class="mini-btn" id="fullscreenBtn">⛶ Fullscreen</button>
@@ -1282,14 +1281,6 @@
 
       <div class="divider"></div>
 
-      <label class="setting-toggle-row" for="mediaCardToggle">
-        <div>
-          <strong style="font-size:0.84rem;">🏝️ Dynamic Island / Lock-Screen Pill</strong>
-          <small>Uses Media Session for iPhone Dynamic Island & Samsung Now Bar (may pause Spotify)</small>
-        </div>
-        <input type="checkbox" id="mediaCardToggle" />
-      </label>
-
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn btn-secondary" id="exportDataBtn" style="flex:1;justify-content:center;padding:9px 12px;font-size:0.82rem;">⬇ Export Backup</button>
         <label class="btn btn-secondary" style="flex:1;justify-content:center;padding:9px 12px;font-size:0.82rem;cursor:pointer;">
@@ -1364,7 +1355,6 @@
   <canvas id="ghostGameCanvas" aria-hidden="true"></canvas>
   <canvas id="celebrationCanvas" aria-hidden="true"></canvas>
   <div class="celebration-banner" id="celebrationBanner"></div>
-  <audio id="mediaKeepAlive" playsinline loop preload="auto" style="display:none;"></audio>
   <div class="toast" id="toast"></div>
 
   <script>
@@ -1375,7 +1365,6 @@
     const TIMER_STATE_KEY = 'studyflip_timer_state_v1';
     const SUBJECTS_KEY = 'studyflip_subjects_v1';
     const NOTIF_PREF_KEY = 'studyflip_notif_pref_v1';
-    const MEDIA_CARD_KEY = 'studyflip_media_card_v1';
 
     const DEFAULT_SUBJECTS = [
       { emoji: '📚', name: 'General Study' },
@@ -1558,131 +1547,13 @@
       updateLiveNotification(true);
     });
 
-    // --- Live Notification Panel & Spotify-Style Lock-Screen Media Card ---
+    // --- Live Notification Panel (Silent, Does Not Touch Bluetooth/Media Audio) ---
     let notifEnabled = localStorage.getItem(NOTIF_PREF_KEY) !== 'off';
-    // Default ON so Spotify-style lock-screen & top slide bar media player works immediately
-    let mediaCardEnabled = localStorage.getItem(MEDIA_CARD_KEY) !== 'off';
     let notifPromptedOnce = false;
     let lastNotifSec = -1;
-    let silentAudioEl = null;
-    let silentWavBlobUrl = null;
-
-    // Tell iOS Safari 16.4+ to treat this page as a media player even with silent switch on
-    if (navigator.audioSession) {
-      try { navigator.audioSession.type = 'playback'; } catch (e) {}
-    }
-
-    // Generate a 30-second 16-bit PCM WAV with inaudible (-84 dB) micro-dither.
-    // Chrome Android requires >= 5s duration & non-muted playback to show the lock-screen media card.
-    function createKeepAliveWavUrl() {
-      if (silentWavBlobUrl) return silentWavBlobUrl;
-      const sampleRate = 8000;
-      const durationSec = 30;
-      const numSamples = sampleRate * durationSec;
-      const dataSize = numSamples * 2; // 16-bit mono
-      const buffer = new ArrayBuffer(44 + dataSize);
-      const view = new DataView(buffer);
-      const writeStr = (off, str) => { for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); };
-      writeStr(0, 'RIFF');
-      view.setUint32(4, 36 + dataSize, true);
-      writeStr(8, 'WAVE');
-      writeStr(12, 'fmt ');
-      view.setUint32(16, 16, true);
-      view.setUint16(20, 1, true); // PCM
-      view.setUint16(22, 1, true); // mono
-      view.setUint32(24, sampleRate, true);
-      view.setUint32(28, sampleRate * 2, true); // byte rate
-      view.setUint16(32, 2, true); // block align
-      view.setUint16(34, 16, true); // bits per sample
-      writeStr(36, 'data');
-      view.setUint32(40, dataSize, true);
-      for (let i = 0; i < numSamples; i++) {
-        // Ultra-quiet +-2 LSB (~-84 dB, completely inaudible, avoids OS pure-silence suppression)
-        const sample = (i % 2 === 0) ? 2 : -2;
-        view.setInt16(44 + i * 2, sample, true);
-      }
-      silentWavBlobUrl = URL.createObjectURL(new Blob([buffer], { type: 'audio/wav' }));
-      return silentWavBlobUrl;
-    }
-
-    function ensureSilentAudio() {
-      if (!silentAudioEl) {
-        silentAudioEl = document.getElementById('mediaKeepAlive') || new Audio();
-        silentAudioEl.src = createKeepAliveWavUrl();
-        silentAudioEl.loop = true;
-        silentAudioEl.muted = false;
-        silentAudioEl.volume = 1.0;
-      }
-      return silentAudioEl;
-    }
-
-    function syncMediaAudioFromGesture() {
-      if (!mediaCardEnabled) return;
-      const audio = ensureSilentAudio();
-      if (isRunning) {
-        if (navigator.audioSession) {
-          try { navigator.audioSession.type = 'playback'; } catch (e) {}
-        }
-        const p = audio.play();
-        if (p && typeof p.catch === 'function') p.catch(() => {});
-      } else {
-        if (!audio.paused) audio.pause();
-      }
-    }
-
-    function updateMediaSessionCard(timeStr, subject, totalSec) {
-      if (!('mediaSession' in navigator)) return;
-      if (!mediaCardEnabled || (!isRunning && elapsedBeforePause === 0)) {
-        if (silentAudioEl && !silentAudioEl.paused) silentAudioEl.pause();
-        navigator.mediaSession.playbackState = 'none';
-        return;
-      }
-      const audio = ensureSilentAudio();
-      if (isRunning && audio.paused) {
-        audio.play().catch(() => {});
-      } else if (!isRunning && !audio.paused) {
-        audio.pause();
-      }
-      const icon192 = new URL('./icon-192.png?v=18', window.location.href).href;
-      const icon512 = new URL('./icon-512.png?v=18', window.location.href).href;
-      navigator.mediaSession.metadata = new MediaMetadata({
-        title: `⏱ ${timeStr} • ${subject}`,
-        artist: isRunning ? 'StudyFlip • Studying' : 'StudyFlip • Paused',
-        album: profile.name ? `${profile.name}'s Study Session` : 'StudyFlip Stopwatch',
-        artwork: [
-          { src: icon192, sizes: '192x192', type: 'image/png' },
-          { src: icon512, sizes: '512x512', type: 'image/png' }
-        ]
-      });
-      navigator.mediaSession.playbackState = isRunning ? 'playing' : 'paused';
-
-      // Show progress bar on Samsung / iPhone lock-screen media card toward daily goal
-      if ('setPositionState' in navigator.mediaSession) {
-        try {
-          const goalSec = Math.max(3600, Math.round((Number(profile.dailyGoalHours) || 4) * 3600));
-          const pos = Math.min(goalSec - 1, Math.max(0, totalSec));
-          navigator.mediaSession.setPositionState({
-            duration: goalSec,
-            playbackRate: isRunning ? 1 : 0,
-            position: pos
-          });
-        } catch (e) {}
-      }
-
-      try {
-        navigator.mediaSession.setActionHandler('play', () => { if (!isRunning) toggleStopwatch(); });
-        navigator.mediaSession.setActionHandler('pause', () => { if (isRunning) toggleStopwatch(); });
-        navigator.mediaSession.setActionHandler('stop', () => { resetStopwatch(); });
-      } catch (e) {}
-    }
 
     async function clearLiveNotification() {
       lastNotifSec = -1;
-      if (silentAudioEl && !silentAudioEl.paused) silentAudioEl.pause();
-      if ('mediaSession' in navigator) {
-        navigator.mediaSession.playbackState = 'none';
-        try { navigator.mediaSession.metadata = null; } catch (e) {}
-      }
       if ('serviceWorker' in navigator) {
         try {
           const reg = await navigator.serviceWorker.getRegistration();
@@ -1702,13 +1573,8 @@
       const timeStr = `${String(hrs).padStart(2,'0')}:${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;
       const subject = document.getElementById('subjectSelect').value || 'General Study';
 
-      const secChanged = totalSec !== lastNotifSec;
-      if (!force && !secChanged) return;
+      if (!force && totalSec === lastNotifSec) return;
       lastNotifSec = totalSec;
-
-      if (mediaCardEnabled) {
-        updateMediaSessionCard(timeStr, subject, totalSec);
-      }
 
       if (!notifEnabled || !('Notification' in window) || Notification.permission !== 'granted') return;
       if (!isRunning && elapsedBeforePause === 0) {
@@ -1722,8 +1588,8 @@
           if (reg && reg.showNotification) {
             await reg.showNotification(`${timeStr}`, {
               body: isRunning ? `${subject} • Studying` : `${subject} • Paused`,
-              icon: './icon-192.png?v=18',
-              badge: './badge.png?v=18',
+              icon: './icon-192.png?v=19',
+              badge: './badge.png?v=19',
               tag: 'studyflip-live-timer',
               renotify: false,
               silent: true,
@@ -1742,35 +1608,6 @@
       const btn = document.getElementById('notifBtn');
       btn.textContent = notifEnabled ? '🔔 Notif: On' : '🔔 Notif: Off';
     }
-
-    function updateMediaPillUI() {
-      const pillBtn = document.getElementById('mediaPillBtn');
-      if (pillBtn) pillBtn.textContent = mediaCardEnabled ? '🎵 Lock Card: On' : '🎵 Lock Card: Off';
-      const toggleEl = document.getElementById('mediaCardToggle');
-      if (toggleEl) toggleEl.checked = mediaCardEnabled;
-    }
-
-    function setMediaCardEnabled(enabled) {
-      mediaCardEnabled = enabled;
-      localStorage.setItem(MEDIA_CARD_KEY, mediaCardEnabled ? 'on' : 'off');
-      updateMediaPillUI();
-      if (mediaCardEnabled) {
-        syncMediaAudioFromGesture();
-        updateLiveNotification(true);
-        showToast('Lock-screen media card ON!');
-      } else {
-        if (silentAudioEl && !silentAudioEl.paused) silentAudioEl.pause();
-        if ('mediaSession' in navigator) {
-          navigator.mediaSession.playbackState = 'none';
-          try { navigator.mediaSession.metadata = null; } catch (e) {}
-        }
-        showToast('Lock-screen media card OFF');
-      }
-    }
-
-    document.getElementById('mediaPillBtn').addEventListener('click', () => {
-      setMediaCardEnabled(!mediaCardEnabled);
-    });
 
     document.getElementById('notifBtn').addEventListener('click', async () => {
       if (!notifEnabled) {
@@ -1796,12 +1633,6 @@
         clearLiveNotification();
         showToast('Notification timer OFF');
       }
-    });
-
-    const mediaToggleEl = document.getElementById('mediaCardToggle');
-    mediaToggleEl.checked = mediaCardEnabled;
-    mediaToggleEl.addEventListener('change', (e) => {
-      setMediaCardEnabled(e.target.checked);
     });
 
     // Listen for Cancel & Pause/Resume clicks from the notification shade
@@ -1919,7 +1750,6 @@
         badge.classList.remove('running');
         playChime(440, 0.08);
       }
-      syncMediaAudioFromGesture();
       persistTimerState();
       updateClockDisplay();
       updateLiveNotification(true);
@@ -2446,7 +2276,6 @@
     // --- Init ---
     renderSubjectDropdowns();
     updateNotifBtn();
-    updateMediaPillUI();
     applyTheme(currentTheme);
     renderProfileUI();
     persistAndRender();
@@ -2958,7 +2787,7 @@
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js?v=18').catch(() => {});
+        navigator.serviceWorker.register('./sw.js?v=19').catch(() => {});
       });
     }
   </script>

@@ -7,9 +7,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <title>StudyFlip — Study Stopwatch & Streak Tracker</title>
-  <link rel="manifest" href="./manifest.json?v=13" />
-  <link rel="icon" type="image/png" sizes="64x64" href="./favicon.png?v=13" />
-  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png?v=13" />
+  <link rel="manifest" href="./manifest.json?v=14" />
+  <link rel="icon" type="image/png" sizes="64x64" href="./favicon.png?v=14" />
+  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png?v=14" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@600;700&display=swap" rel="stylesheet" />
@@ -270,6 +270,86 @@
       font-weight: 600;
       outline: none;
       cursor: pointer;
+      max-width: 210px;
+    }
+
+    .subject-edit-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      font-size: 0.85rem;
+      cursor: pointer;
+      display: inline-grid;
+      place-items: center;
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .subject-edit-btn:hover {
+      background: var(--card);
+      border-color: var(--accent);
+    }
+
+    .subject-manage-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 230px;
+      overflow-y: auto;
+      margin-bottom: 14px;
+    }
+
+    .subject-manage-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 9px 12px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .subject-add-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .emoji-input {
+      width: 54px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .setting-toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+
+    .setting-toggle-row small {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .setting-toggle-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex-shrink: 0;
     }
 
     .status-badge {
@@ -970,7 +1050,7 @@
     <!-- Top Header -->
     <header>
       <div class="brand">
-        <div class="brand-logo"><img src="./icon-192.png?v=13" alt="StudyFlip" /></div>
+        <div class="brand-logo"><img src="./icon-192.png?v=14" alt="StudyFlip" /></div>
         <div>
           <h1>StudyFlip</h1>
         </div>
@@ -994,13 +1074,8 @@
       <button class="fs-exit-btn" id="exitFullscreenBtn" title="Exit Fullscreen">✕ Exit</button>
 
       <div class="subject-bar">
-        <select id="subjectSelect" class="subject-select" aria-label="Study Subject">
-          <option value="General Study">📚 General Study</option>
-          <option value="DSA / Coding">💻 DSA / Coding</option>
-          <option value="Core Subjects">🧠 Core Subjects</option>
-          <option value="Exam Prep">📝 Exam Prep</option>
-          <option value="Project Work">🛠️ Project Work</option>
-        </select>
+        <select id="subjectSelect" class="subject-select" aria-label="Study Subject"></select>
+        <button class="subject-edit-btn" id="openSubjectsBtn" title="Customize Subjects" aria-label="Customize Subjects">✏️</button>
         <span class="status-badge" id="statusBadge">Ready</span>
       </div>
 
@@ -1035,8 +1110,9 @@
         <button class="btn btn-secondary" id="resetBtn">↺ Reset</button>
       </div>
 
-      <div class="sub-controls">
+      <div class="sub-controls" style="flex-wrap:wrap;justify-content:center;">
         <button class="mini-btn" id="soundBtn">🔊 Sound: On</button>
+        <button class="mini-btn" id="notifBtn">🔔 Notif: Off</button>
         <button class="mini-btn" id="bgGameBtn">👻 Ghosts: On</button>
         <button class="mini-btn" id="fullscreenBtn">⛶ Fullscreen</button>
       </div>
@@ -1175,6 +1251,14 @@
 
       <div class="divider"></div>
 
+      <label class="setting-toggle-row" for="mediaCardToggle">
+        <div>
+          <strong style="font-size:0.84rem;">🎵 Spotify-Style Lock-Screen Card</strong>
+          <small>Shows media controls on lock screen (may pause Spotify while active)</small>
+        </div>
+        <input type="checkbox" id="mediaCardToggle" />
+      </label>
+
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn btn-secondary" id="exportDataBtn" style="flex:1;justify-content:center;padding:9px 12px;font-size:0.82rem;">⬇ Export Backup</button>
         <label class="btn btn-secondary" style="flex:1;justify-content:center;padding:9px 12px;font-size:0.82rem;cursor:pointer;">
@@ -1217,6 +1301,35 @@
     </div>
   </div>
 
+  <!-- Customize Subjects Modal -->
+  <div class="modal-backdrop" id="subjectsModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Customize Subjects</h3>
+        <button class="modal-close" data-close="subjectsModal">×</button>
+      </div>
+      <div class="subject-manage-list" id="subjectsManageList"></div>
+      <form id="addSubjectForm">
+        <div class="subject-add-row">
+          <input type="text" id="newSubjectEmoji" class="form-input emoji-input" value="📖" maxlength="4" aria-label="Subject Emoji" />
+          <input type="text" id="newSubjectName" class="form-input" placeholder="Add new subject (e.g. DBMS)" maxlength="32" required />
+        </div>
+        <div class="emoji-row" id="subjectEmojiQuick" style="margin-bottom:12px;">
+          <button type="button" class="emoji-btn">📖</button>
+          <button type="button" class="emoji-btn">💻</button>
+          <button type="button" class="emoji-btn">🧠</button>
+          <button type="button" class="emoji-btn">📝</button>
+          <button type="button" class="emoji-btn">🛠️</button>
+          <button type="button" class="emoji-btn">📐</button>
+          <button type="button" class="emoji-btn">🔬</button>
+          <button type="button" class="emoji-btn">⚡</button>
+        </div>
+        <button type="submit" class="btn btn-accent" style="width:100%;justify-content:center;">+ Add Subject</button>
+      </form>
+      <button class="btn btn-secondary" id="resetSubjectsBtn" style="width:100%;justify-content:center;margin-top:10px;padding:9px;font-size:0.82rem;">↺ Reset Default Subjects</button>
+    </div>
+  </div>
+
   <canvas id="ghostGameCanvas" aria-hidden="true"></canvas>
   <canvas id="celebrationCanvas" aria-hidden="true"></canvas>
   <div class="celebration-banner" id="celebrationBanner"></div>
@@ -1227,6 +1340,23 @@
     const SESSIONS_KEY = 'studyflip_sessions_v2';
     const PROFILE_KEY = 'studyflip_profile_v2';
     const THEME_KEY = 'studyflip_theme_v2';
+    const TIMER_STATE_KEY = 'studyflip_timer_state_v1';
+    const SUBJECTS_KEY = 'studyflip_subjects_v1';
+    const NOTIF_PREF_KEY = 'studyflip_notif_pref_v1';
+    const MEDIA_CARD_KEY = 'studyflip_media_card_v1';
+
+    const DEFAULT_SUBJECTS = [
+      { emoji: '📚', name: 'General Study' },
+      { emoji: '💻', name: 'DSA / Coding' },
+      { emoji: '🧠', name: 'Core Subjects' },
+      { emoji: '📝', name: 'Exam Prep' },
+      { emoji: '🛠️', name: 'Project Work' }
+    ];
+
+    let subjects = JSON.parse(localStorage.getItem(SUBJECTS_KEY) || 'null');
+    if (!Array.isArray(subjects) || !subjects.length) {
+      subjects = DEFAULT_SUBJECTS.map(s => ({ ...s }));
+    }
 
     // --- State ---
     let sessions = JSON.parse(localStorage.getItem(SESSIONS_KEY) || '[]');
@@ -1309,7 +1439,316 @@
       showToast(`Theme: ${next.charAt(0).toUpperCase() + next.slice(1)}`);
     });
 
-    // --- Stopwatch ---
+    // --- Custom Subjects Manager ---
+    function saveSubjects() {
+      localStorage.setItem(SUBJECTS_KEY, JSON.stringify(subjects));
+    }
+
+    function renderSubjectDropdowns(preferredValue) {
+      const mainSel = document.getElementById('subjectSelect');
+      const logSel = document.getElementById('logSubject');
+      const currentMain = preferredValue || mainSel.value || subjects[0].name;
+      const currentLog = logSel.value || subjects[0].name;
+
+      const optionsHtml = subjects.map(s => {
+        const safeName = s.name.replace(/"/g, '&quot;');
+        return `<option value="${safeName}">${s.emoji} ${s.name}</option>`;
+      }).join('');
+
+      mainSel.innerHTML = optionsHtml;
+      logSel.innerHTML = optionsHtml;
+
+      mainSel.value = subjects.some(s => s.name === currentMain) ? currentMain : subjects[0].name;
+      logSel.value = subjects.some(s => s.name === currentLog) ? currentLog : subjects[0].name;
+    }
+
+    function renderSubjectsManageList() {
+      const list = document.getElementById('subjectsManageList');
+      list.innerHTML = subjects.map((s, idx) => `
+        <div class="subject-manage-item">
+          <span>${s.emoji} ${s.name}</span>
+          <button type="button" class="del-btn" onclick="removeSubject(${idx})" title="Remove">×</button>
+        </div>
+      `).join('');
+    }
+
+    window.removeSubject = function(idx) {
+      if (subjects.length <= 1) {
+        return showToast('Keep at least 1 subject.');
+      }
+      subjects.splice(idx, 1);
+      saveSubjects();
+      renderSubjectDropdowns();
+      renderSubjectsManageList();
+      persistTimerState();
+      showToast('Subject removed.');
+    };
+
+    document.getElementById('openSubjectsBtn').addEventListener('click', () => {
+      renderSubjectsManageList();
+      document.getElementById('subjectsModal').classList.add('open');
+    });
+
+    document.getElementById('subjectEmojiQuick').addEventListener('click', (e) => {
+      if (e.target.classList.contains('emoji-btn')) {
+        document.getElementById('newSubjectEmoji').value = e.target.textContent;
+      }
+    });
+
+    document.getElementById('addSubjectForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const emoji = document.getElementById('newSubjectEmoji').value.trim() || '📖';
+      const name = document.getElementById('newSubjectName').value.trim();
+      if (!name) return;
+      if (subjects.some(s => s.name.toLowerCase() === name.toLowerCase())) {
+        return showToast('Subject already exists.');
+      }
+      subjects.push({ emoji, name });
+      saveSubjects();
+      renderSubjectDropdowns(name);
+      renderSubjectsManageList();
+      persistTimerState();
+      document.getElementById('newSubjectName').value = '';
+      showToast(`Added "${name}"!`);
+    });
+
+    document.getElementById('resetSubjectsBtn').addEventListener('click', () => {
+      subjects = DEFAULT_SUBJECTS.map(s => ({ ...s }));
+      saveSubjects();
+      renderSubjectDropdowns();
+      renderSubjectsManageList();
+      persistTimerState();
+      showToast('Default subjects restored.');
+    });
+
+    document.getElementById('subjectSelect').addEventListener('change', () => {
+      persistTimerState();
+      updateLiveNotification(true);
+    });
+
+    // --- Live Notification Panel & Optional Lock-Screen Media Card ---
+    let notifEnabled = localStorage.getItem(NOTIF_PREF_KEY) === 'on';
+    let mediaCardEnabled = localStorage.getItem(MEDIA_CARD_KEY) === 'on';
+    let lastNotifSec = -1;
+    let silentAudioEl = null;
+
+    function createSilentWavUrl() {
+      const sampleRate = 8000;
+      const numSamples = sampleRate * 2;
+      const buffer = new ArrayBuffer(44 + numSamples);
+      const view = new DataView(buffer);
+      const writeStr = (off, str) => { for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); };
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + numSamples, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate, true);
+      view.setUint16(32, 1, true);
+      view.setUint16(34, 8, true);
+      writeStr(36, 'data');
+      view.setUint32(40, numSamples, true);
+      for (let i = 0; i < numSamples; i++) view.setUint8(44 + i, 128);
+      return URL.createObjectURL(new Blob([buffer], { type: 'audio/wav' }));
+    }
+
+    function ensureSilentAudio() {
+      if (!silentAudioEl) {
+        silentAudioEl = new Audio(createSilentWavUrl());
+        silentAudioEl.loop = true;
+        silentAudioEl.volume = 0.01;
+      }
+      return silentAudioEl;
+    }
+
+    function updateMediaSessionCard(timeStr, subject) {
+      if (!('mediaSession' in navigator)) return;
+      if (!mediaCardEnabled || (!isRunning && elapsedBeforePause === 0)) {
+        if (silentAudioEl && !silentAudioEl.paused) silentAudioEl.pause();
+        navigator.mediaSession.playbackState = 'none';
+        return;
+      }
+      const audio = ensureSilentAudio();
+      if (isRunning && audio.paused) {
+        audio.play().catch(() => {});
+      } else if (!isRunning && !audio.paused) {
+        audio.pause();
+      }
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: `⏱ ${timeStr} • ${subject}`,
+        artist: isRunning ? 'StudyFlip • Studying' : 'StudyFlip • Paused',
+        album: profile.name || 'StudyFlip',
+        artwork: [
+          { src: './icon-192.png?v=14', sizes: '192x192', type: 'image/png' },
+          { src: './icon-512.png?v=14', sizes: '512x512', type: 'image/png' }
+        ]
+      });
+      navigator.mediaSession.playbackState = isRunning ? 'playing' : 'paused';
+      try {
+        navigator.mediaSession.setActionHandler('play', () => { if (!isRunning) toggleStopwatch(); });
+        navigator.mediaSession.setActionHandler('pause', () => { if (isRunning) toggleStopwatch(); });
+        navigator.mediaSession.setActionHandler('stop', () => { if (isRunning) toggleStopwatch(); });
+      } catch (e) {}
+    }
+
+    async function clearLiveNotification() {
+      lastNotifSec = -1;
+      if (silentAudioEl && !silentAudioEl.paused) silentAudioEl.pause();
+      if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'none';
+      if ('serviceWorker' in navigator) {
+        try {
+          const reg = await navigator.serviceWorker.getRegistration();
+          if (reg) {
+            const existing = await reg.getNotifications({ tag: 'studyflip-live-timer' });
+            existing.forEach(n => n.close());
+          }
+        } catch (e) {}
+      }
+    }
+
+    async function updateLiveNotification(force = false) {
+      const totalSec = Math.floor(getTotalElapsedMs() / 1000);
+      const hrs = Math.floor(totalSec / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+      const timeStr = `${String(hrs).padStart(2,'0')}:${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;
+      const subject = document.getElementById('subjectSelect').value || 'General Study';
+
+      if (mediaCardEnabled && (force || totalSec !== lastNotifSec)) {
+        updateMediaSessionCard(timeStr, subject);
+      }
+
+      if (!notifEnabled || !('Notification' in window) || Notification.permission !== 'granted') return;
+      if (!isRunning && elapsedBeforePause === 0) {
+        clearLiveNotification();
+        return;
+      }
+      if (!force && totalSec === lastNotifSec) return;
+      lastNotifSec = totalSec;
+
+      if ('serviceWorker' in navigator) {
+        try {
+          const reg = await navigator.serviceWorker.getRegistration();
+          if (reg && reg.showNotification) {
+            await reg.showNotification(`⏱ ${timeStr} — ${subject}`, {
+              body: isRunning ? 'StudyFlip is running • Tap to open' : 'Paused • Tap to resume',
+              icon: './icon-192.png?v=14',
+              badge: './favicon.png?v=14',
+              tag: 'studyflip-live-timer',
+              renotify: false,
+              silent: true,
+              requireInteraction: isRunning,
+              actions: [
+                { action: 'toggle', title: isRunning ? '⏸ Pause' : '▶ Resume' }
+              ]
+            });
+          }
+        } catch (e) {}
+      }
+    }
+
+    function updateNotifBtn() {
+      const btn = document.getElementById('notifBtn');
+      btn.textContent = notifEnabled ? '🔔 Notif: On' : '🔔 Notif: Off';
+    }
+
+    document.getElementById('notifBtn').addEventListener('click', async () => {
+      if (!notifEnabled) {
+        if (!('Notification' in window)) {
+          return showToast('Notifications not supported in this browser.');
+        }
+        let perm = Notification.permission;
+        if (perm === 'default') {
+          perm = await Notification.requestPermission();
+        }
+        if (perm !== 'granted') {
+          return showToast('Please allow notifications in browser settings.');
+        }
+        notifEnabled = true;
+        localStorage.setItem(NOTIF_PREF_KEY, 'on');
+        updateNotifBtn();
+        updateLiveNotification(true);
+        showToast('Notification panel timer ON!');
+      } else {
+        notifEnabled = false;
+        localStorage.setItem(NOTIF_PREF_KEY, 'off');
+        updateNotifBtn();
+        clearLiveNotification();
+        showToast('Notification timer OFF');
+      }
+    });
+
+    const mediaToggleEl = document.getElementById('mediaCardToggle');
+    mediaToggleEl.checked = mediaCardEnabled;
+    mediaToggleEl.addEventListener('change', (e) => {
+      mediaCardEnabled = e.target.checked;
+      localStorage.setItem(MEDIA_CARD_KEY, mediaCardEnabled ? 'on' : 'off');
+      if (mediaCardEnabled) {
+        updateLiveNotification(true);
+        showToast('Lock-screen media card enabled!');
+      } else {
+        if (silentAudioEl && !silentAudioEl.paused) silentAudioEl.pause();
+        if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'none';
+        showToast('Lock-screen media card disabled');
+      }
+    });
+
+    // Listen for Pause/Resume clicks from the Android notification shade
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('message', (event) => {
+        if (event.data && event.data.type === 'STUDYFLIP_TOGGLE_TIMER') {
+          toggleStopwatch();
+        }
+      });
+    }
+
+    // --- Stopwatch (Persistent across background & app close) ---
+    function persistTimerState() {
+      const state = {
+        isRunning,
+        startTimestamp,
+        elapsedBeforePause,
+        subject: document.getElementById('subjectSelect').value,
+        lastCelebratedHour
+      };
+      localStorage.setItem(TIMER_STATE_KEY, JSON.stringify(state));
+    }
+
+    function restoreTimerState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(TIMER_STATE_KEY) || 'null');
+        if (!saved) return;
+        if (saved.subject) {
+          renderSubjectDropdowns(saved.subject);
+        }
+        elapsedBeforePause = Number(saved.elapsedBeforePause) || 0;
+        startTimestamp = Number(saved.startTimestamp) || 0;
+        isRunning = Boolean(saved.isRunning && startTimestamp > 0);
+
+        const totalSec = Math.floor(getTotalElapsedMs() / 1000);
+        lastCelebratedHour = Math.max(Number(saved.lastCelebratedHour) || 0, Math.floor(totalSec / 3600));
+
+        const btn = document.getElementById('startPauseBtn');
+        const badge = document.getElementById('statusBadge');
+
+        if (isRunning) {
+          clearInterval(timerInterval);
+          timerInterval = setInterval(updateClockDisplay, 250);
+          btn.textContent = '⏸ Pause';
+          badge.textContent = 'Studying...';
+          badge.classList.add('running');
+        } else if (elapsedBeforePause > 0) {
+          btn.textContent = '▶ Resume';
+          badge.textContent = 'Paused';
+          badge.classList.remove('running');
+        }
+        updateClockDisplay();
+      } catch (e) {}
+    }
+
     function getTotalElapsedMs() {
       return isRunning ? elapsedBeforePause + (Date.now() - startTimestamp) : elapsedBeforePause;
     }
@@ -1326,6 +1765,7 @@
 
       if (isRunning && hrs > lastCelebratedHour) {
         lastCelebratedHour = hrs;
+        persistTimerState();
         if (typeof window.triggerHourCelebration === 'function') {
           window.triggerHourCelebration(hrs);
         }
@@ -1335,6 +1775,8 @@
       document.title = isRunning
         ? `${String(hrs).padStart(2,'0')}:${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')} • StudyFlip`
         : 'StudyFlip — Study Stopwatch & Streak Tracker';
+
+      updateLiveNotification(false);
     }
 
     function toggleStopwatch() {
@@ -1344,6 +1786,7 @@
       if (!isRunning) {
         isRunning = true;
         startTimestamp = Date.now();
+        clearInterval(timerInterval);
         timerInterval = setInterval(updateClockDisplay, 250);
         btn.textContent = '⏸ Pause';
         badge.textContent = 'Studying...';
@@ -1351,6 +1794,7 @@
         playChime(660, 0.08);
       } else {
         elapsedBeforePause += Date.now() - startTimestamp;
+        startTimestamp = 0;
         isRunning = false;
         clearInterval(timerInterval);
         btn.textContent = '▶ Resume';
@@ -1358,7 +1802,9 @@
         badge.classList.remove('running');
         playChime(440, 0.08);
       }
+      persistTimerState();
       updateClockDisplay();
+      updateLiveNotification(true);
     }
 
     function resetStopwatch() {
@@ -1371,8 +1817,20 @@
       const badge = document.getElementById('statusBadge');
       badge.textContent = 'Ready';
       badge.classList.remove('running');
+      localStorage.removeItem(TIMER_STATE_KEY);
+      clearLiveNotification();
       updateClockDisplay();
     }
+
+    window.addEventListener('pagehide', persistTimerState);
+    document.addEventListener('visibilitychange', () => {
+      persistTimerState();
+      if (document.visibilityState === 'visible') {
+        updateClockDisplay();
+      } else {
+        updateLiveNotification(true);
+      }
+    });
 
     function saveCurrentSession() {
       const totalSec = Math.floor(getTotalElapsedMs() / 1000);
@@ -1540,7 +1998,7 @@
 
     // --- Backup & Restore ---
     document.getElementById('exportDataBtn').addEventListener('click', () => {
-      const payload = { profile, sessions, exportedAt: new Date().toISOString() };
+      const payload = { profile, sessions, subjects, exportedAt: new Date().toISOString() };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -1560,6 +2018,11 @@
           const data = JSON.parse(ev.target.result);
           if (Array.isArray(data.sessions)) sessions = data.sessions;
           if (data.profile) profile = { ...profile, ...data.profile };
+          if (Array.isArray(data.subjects) && data.subjects.length) {
+            subjects = data.subjects;
+            saveSubjects();
+            renderSubjectDropdowns();
+          }
           localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
           persistAndRender();
           renderProfileUI();
@@ -1733,7 +2196,7 @@
         for (let i = 0; i < 7; i++) {
           const d = new Date(monday);
           d.setDate(monday.getDate() + i);
-          labels.push(`${dayNames[i]} ${d.getDate()}`);
+          labels.push(dayNames[i]);
           tooltipTitles.push(d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }));
           dataHours.push(Number(((daily[getLocalDateKey(d)] || 0) / 3600).toFixed(2)));
         }
@@ -1863,9 +2326,12 @@
     }
 
     // --- Init ---
+    renderSubjectDropdowns();
+    updateNotifBtn();
     applyTheme(currentTheme);
     renderProfileUI();
     persistAndRender();
+    restoreTimerState();
 
 
     // --- 2D Background Ghost Chase Game ---
@@ -2373,7 +2839,7 @@
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js?v=13').catch(() => {});
+        navigator.serviceWorker.register('./sw.js?v=14').catch(() => {});
       });
     }
   </script>

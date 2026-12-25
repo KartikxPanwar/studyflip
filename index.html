@@ -7,9 +7,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <title>StudyFlip — Study Stopwatch & Streak Tracker</title>
-  <link rel="manifest" href="./manifest.json?v=14" />
-  <link rel="icon" type="image/png" sizes="64x64" href="./favicon.png?v=14" />
-  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png?v=14" />
+  <link rel="manifest" href="./manifest.json?v=15" />
+  <link rel="icon" type="image/png" sizes="64x64" href="./favicon.png?v=15" />
+  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png?v=15" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@600;700&display=swap" rel="stylesheet" />
@@ -1050,7 +1050,7 @@
     <!-- Top Header -->
     <header>
       <div class="brand">
-        <div class="brand-logo"><img src="./icon-192.png?v=14" alt="StudyFlip" /></div>
+        <div class="brand-logo"><img src="./icon-192.png?v=15" alt="StudyFlip" /></div>
         <div>
           <h1>StudyFlip</h1>
         </div>
@@ -1253,8 +1253,8 @@
 
       <label class="setting-toggle-row" for="mediaCardToggle">
         <div>
-          <strong style="font-size:0.84rem;">🎵 Spotify-Style Lock-Screen Card</strong>
-          <small>Shows media controls on lock screen (may pause Spotify while active)</small>
+          <strong style="font-size:0.84rem;">🏝️ Dynamic Island / Lock-Screen Pill</strong>
+          <small>Uses Media Session for iPhone Dynamic Island & Samsung Now Bar (may pause Spotify)</small>
         </div>
         <input type="checkbox" id="mediaCardToggle" />
       </label>
@@ -1527,8 +1527,9 @@
     });
 
     // --- Live Notification Panel & Optional Lock-Screen Media Card ---
-    let notifEnabled = localStorage.getItem(NOTIF_PREF_KEY) === 'on';
+    let notifEnabled = localStorage.getItem(NOTIF_PREF_KEY) !== 'off';
     let mediaCardEnabled = localStorage.getItem(MEDIA_CARD_KEY) === 'on';
+    let notifPromptedOnce = false;
     let lastNotifSec = -1;
     let silentAudioEl = null;
 
@@ -1577,20 +1578,22 @@
       } else if (!isRunning && !audio.paused) {
         audio.pause();
       }
+      const icon192 = new URL('./icon-192.png?v=15', window.location.href).href;
+      const icon512 = new URL('./icon-512.png?v=15', window.location.href).href;
       navigator.mediaSession.metadata = new MediaMetadata({
-        title: `⏱ ${timeStr} • ${subject}`,
-        artist: isRunning ? 'StudyFlip • Studying' : 'StudyFlip • Paused',
-        album: profile.name || 'StudyFlip',
+        title: `${timeStr} • ${subject}`,
+        artist: isRunning ? 'StudyFlip • Running' : 'StudyFlip • Paused',
+        album: 'StudyFlip Stopwatch',
         artwork: [
-          { src: './icon-192.png?v=14', sizes: '192x192', type: 'image/png' },
-          { src: './icon-512.png?v=14', sizes: '512x512', type: 'image/png' }
+          { src: icon192, sizes: '192x192', type: 'image/png' },
+          { src: icon512, sizes: '512x512', type: 'image/png' }
         ]
       });
       navigator.mediaSession.playbackState = isRunning ? 'playing' : 'paused';
       try {
         navigator.mediaSession.setActionHandler('play', () => { if (!isRunning) toggleStopwatch(); });
         navigator.mediaSession.setActionHandler('pause', () => { if (isRunning) toggleStopwatch(); });
-        navigator.mediaSession.setActionHandler('stop', () => { if (isRunning) toggleStopwatch(); });
+        navigator.mediaSession.setActionHandler('stop', () => { resetStopwatch(); });
       } catch (e) {}
     }
 
@@ -1633,16 +1636,17 @@
         try {
           const reg = await navigator.serviceWorker.getRegistration();
           if (reg && reg.showNotification) {
-            await reg.showNotification(`⏱ ${timeStr} — ${subject}`, {
-              body: isRunning ? 'StudyFlip is running • Tap to open' : 'Paused • Tap to resume',
-              icon: './icon-192.png?v=14',
-              badge: './favicon.png?v=14',
+            await reg.showNotification(`${timeStr}`, {
+              body: isRunning ? `${subject} • Studying` : `${subject} • Paused`,
+              icon: './icon-192.png?v=15',
+              badge: './favicon.png?v=15',
               tag: 'studyflip-live-timer',
               renotify: false,
               silent: true,
-              requireInteraction: isRunning,
+              requireInteraction: true,
               actions: [
-                { action: 'toggle', title: isRunning ? '⏸ Pause' : '▶ Resume' }
+                { action: 'cancel', title: 'Cancel' },
+                { action: 'toggle', title: isRunning ? 'Pause' : 'Resume' }
               ]
             });
           }
@@ -1696,11 +1700,14 @@
       }
     });
 
-    // Listen for Pause/Resume clicks from the Android notification shade
+    // Listen for Cancel & Pause/Resume clicks from the notification shade
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.addEventListener('message', (event) => {
-        if (event.data && event.data.type === 'STUDYFLIP_TOGGLE_TIMER') {
+        if (!event.data) return;
+        if (event.data.type === 'STUDYFLIP_TOGGLE_TIMER') {
           toggleStopwatch();
+        } else if (event.data.type === 'STUDYFLIP_CANCEL_TIMER') {
+          resetStopwatch();
         }
       });
     }
@@ -1792,6 +1799,12 @@
         badge.textContent = 'Studying...';
         badge.classList.add('running');
         playChime(660, 0.08);
+        if (notifEnabled && !notifPromptedOnce && 'Notification' in window && Notification.permission === 'default') {
+          notifPromptedOnce = true;
+          Notification.requestPermission().then((p) => {
+            if (p === 'granted') updateLiveNotification(true);
+          }).catch(() => {});
+        }
       } else {
         elapsedBeforePause += Date.now() - startTimestamp;
         startTimestamp = 0;
@@ -2839,7 +2852,7 @@
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js?v=14').catch(() => {});
+        navigator.serviceWorker.register('./sw.js?v=15').catch(() => {});
       });
     }
   </script>

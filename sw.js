@@ -1,11 +1,11 @@
-const CACHE_NAME = 'studyflip-v14';
+const CACHE_NAME = 'studyflip-v15';
 const ASSETS = [
   './',
   './index.html',
-  './manifest.json?v=14',
-  './favicon.png?v=14',
-  './icon-192.png?v=14',
-  './icon-512.png?v=14'
+  './manifest.json?v=15',
+  './favicon.png?v=15',
+  './icon-192.png?v=15',
+  './icon-512.png?v=15'
 ];
 
 self.addEventListener('install', (event) => {
@@ -43,6 +43,11 @@ self.addEventListener('notificationclick', (event) => {
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientsList) => {
       if (action === 'toggle') {
         clientsList.forEach((client) => client.postMessage({ type: 'STUDYFLIP_TOGGLE_TIMER' }));
+        return;
+      }
+      if (action === 'cancel') {
+        event.notification.close();
+        clientsList.forEach((client) => client.postMessage({ type: 'STUDYFLIP_CANCEL_TIMER' }));
         return;
       }
       event.notification.close();

@@ -1,11 +1,12 @@
-const CACHE_NAME = 'studyflip-v16';
+const CACHE_NAME = 'studyflip-v18';
 const ASSETS = [
   './',
   './index.html',
-  './manifest.json?v=16',
-  './favicon.png?v=16',
-  './icon-192.png?v=16',
-  './icon-512.png?v=16'
+  './manifest.json?v=18',
+  './favicon.png?v=18',
+  './badge.png?v=18',
+  './icon-192.png?v=18',
+  './icon-512.png?v=18'
 ];
 
 self.addEventListener('install', (event) => {
